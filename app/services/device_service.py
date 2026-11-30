@@ -1,8 +1,8 @@
 from uuid import UUID
 
 from app import events
-from app.models import DeviceResponse, DeviceStatus
-from app.repositories.device_repository import DeviceRepository
+from app.models import DeviceResponse, DeviceStatus, DeviceSummary
+from app.repositories.contracts import DeviceRepository
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -25,11 +25,28 @@ class DeviceService:
     def list(self) -> list[DeviceResponse]:
         return self._repository.list_devices()
 
-    def get(self, device_id: UUID) -> DeviceResponse:
+    def get_device_summary(self) -> DeviceSummary:
+        devices = self._repository.list_devices()
+        status_counts = {
+            status: sum(device.status == status for device in devices)
+            for status in (DeviceStatus.ONLINE, DeviceStatus.OFFLINE)
+        }
+        device_types = sorted({device.device_type.value for device in devices})
+        return DeviceSummary(
+            total_devices=len(devices),
+            online_count=status_counts[DeviceStatus.ONLINE],
+            offline_count=status_counts[DeviceStatus.OFFLINE],
+            device_types=device_types,
+        )
+
+    def get_device(self, device_id: UUID) -> DeviceResponse:
         device = self._repository.get_device(device_id)
         if device is None:
             raise DeviceNotFoundError(device_id)
         return device
+
+    def get(self, device_id: UUID) -> DeviceResponse:
+        return self.get_device(device_id)
 
     def update_status(
         self, device_id: UUID, status: DeviceStatus

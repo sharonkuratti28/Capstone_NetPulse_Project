@@ -1,6 +1,6 @@
 # NetPulse
 
-NetPulse is a small FastAPI modular monolith. Device endpoints are separated into routes, services, repositories, and domain events. The repository currently stores devices in memory, so data resets when the process restarts.
+NetPulse is a small FastAPI modular monolith. Device endpoints are separated into routes, services, repositories, and domain events. Devices and alerts are stored in memory only, so both reset whenever the server process restarts.
 
 ## Run Locally
 
