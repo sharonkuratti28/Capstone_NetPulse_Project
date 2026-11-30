@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+import structlog
 
 from app.models import DeviceCreate, DeviceResponse, DeviceSummary, StatusUpdate
 from app.repositories.dependencies import DeviceRepositoryDependency
@@ -9,6 +10,7 @@ from app.services.probe import simulate_device_probe
 from app.services.device_service import DeviceService
 
 router = APIRouter(prefix="/devices", tags=["devices"])
+logger = structlog.get_logger(__name__)
 
 
 def get_device_service(repository: DeviceRepositoryDependency) -> DeviceService:
@@ -30,7 +32,9 @@ def list_devices(service: ServiceDependency) -> list[DeviceResponse]:
     responses={409: {"description": "A device with this ID already exists."}},
 )
 def create_device(data: DeviceCreate, service: ServiceDependency) -> DeviceResponse:
-    return service.register(DeviceResponse(**data.model_dump()))
+    device = DeviceResponse(**data.model_dump())
+    logger.info("device_registration_requested", device_id=str(device.device_id))
+    return service.register(device)
 
 
 @router.get("/summary", response_model=DeviceSummary)

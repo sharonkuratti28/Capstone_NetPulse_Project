@@ -1,8 +1,13 @@
 from uuid import UUID
 
+import structlog
+
 from app import events
 from app.models import DeviceResponse, DeviceStatus, DeviceSummary
 from app.repositories.contracts import DeviceRepository
+
+
+logger = structlog.get_logger(__name__)
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -20,7 +25,9 @@ class DeviceService:
     def register(self, device: DeviceResponse) -> DeviceResponse:
         if self._repository.get_device(device.device_id) is not None:
             raise DeviceAlreadyExistsError(device.device_id)
-        return self._repository.add_device(device)
+        registered = self._repository.add_device(device)
+        logger.info("device_registered", device_id=str(registered.device_id))
+        return registered
 
     def list(self) -> list[DeviceResponse]:
         return self._repository.list_devices()
@@ -55,6 +62,9 @@ class DeviceService:
         updated = self._repository.update_status(device_id, status)
         if updated is None:
             raise DeviceNotFoundError(device_id)
+        if current.status != updated.status:
+            logger.info("device_status_changed", device_id=str(device_id))
         if current.status == DeviceStatus.ONLINE and updated.status == DeviceStatus.OFFLINE:
             events.create_offline_alert(self._repository, device_id)
+            logger.info("offline_alert_created", device_id=str(device_id))
         return updated
