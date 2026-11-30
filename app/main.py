@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 import structlog
 from structlog.contextvars import bind_contextvars, clear_contextvars
 
@@ -46,6 +46,7 @@ async def request_id_middleware(
             if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", client_id)
             else uuid4().hex
         )
+        request.state.request_id = request_id
         bind_contextvars(request_id=request_id)
         response = await call_next(request)
         status_code = response.status_code
@@ -91,6 +92,12 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.middleware("http")(request_id_middleware)
+
+    @app.exception_handler(Exception)
+    async def unexpected_error_handler(request: Request, error: Exception) -> Response:
+        request_id = getattr(request.state, "request_id", None)
+        headers = {"X-Request-ID": request_id} if request_id is not None else None
+        return PlainTextResponse("Internal Server Error", status_code=500, headers=headers)
 
     @app.exception_handler(DeviceAlreadyExistsError)
     async def device_already_exists_handler(

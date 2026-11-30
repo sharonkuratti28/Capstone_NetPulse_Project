@@ -191,9 +191,12 @@ def test_domain_error_responses_with_real_session(
     assert duplicate.json() == {"detail": "Device already exists"}
 
 
+@pytest.mark.parametrize("client_id", [None, "failed-request", "invalid request id"])
 def test_failed_alert_creation_rolls_back_request_session(
     client_and_sessions: tuple[TestClient, sessionmaker[Session]],
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    client_id: str | None,
 ) -> None:
     client, sessions = client_and_sessions
     created = client.post(
@@ -209,8 +212,27 @@ def test_failed_alert_creation_rolls_back_request_session(
         raise RuntimeError("simulated failure")
 
     monkeypatch.setattr(SQLAlchemyDeviceRepository, "save_alert", fail_alert)
-    response = client.patch(f"/devices/{device_id}/status", json={"status": "offline"})
+    response = client.patch(
+        f"/devices/{device_id}/status",
+        json={"status": "offline"},
+        headers={} if client_id is None else {"X-Request-ID": client_id},
+    )
     assert response.status_code == 500
+    assert response.text == "Internal Server Error"
+    request_id = response.headers["X-Request-ID"]
+    if client_id == "failed-request":
+        assert request_id == client_id
+    else:
+        assert len(request_id) == 32
+        assert UUID(hex=request_id).version == 4
+    failure_events = [
+        json.loads(record.getMessage())
+        for record in caplog.records
+        if record.name == "app.main" and record.levelno == logging.ERROR
+    ]
+    assert len(failure_events) == 1
+    assert failure_events[0]["event"] == "request_failed"
+    assert failure_events[0]["request_id"] == request_id
     with sessions() as session:
         device = session.get(DeviceRow, device_id)
         assert device is not None
