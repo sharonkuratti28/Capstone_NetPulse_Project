@@ -1,7 +1,11 @@
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.repositories.device_repository import InMemoryDeviceRepository
+from app.db import models as _db_models
+from app.db.database import Base, engine
 from app.routes.alerts import router as alerts_router
 from app.routes.devices import router as devices_router
 from app.routes.health import router as health_router
@@ -12,8 +16,18 @@ from app.services.device_service import (
 )
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="NetPulse API", version="0.1.0")
+    app = FastAPI(
+        title="NetPulse API",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
 
     @app.exception_handler(DeviceAlreadyExistsError)
     async def device_already_exists_handler(
@@ -33,9 +47,6 @@ def create_app() -> FastAPI:
             content={"detail": "Device not found"},
         )
 
-    repository = InMemoryDeviceRepository()
-    app.state.device_repository = repository
-    app.state.device_service = DeviceService(repository)
     app.include_router(devices_router)
     app.include_router(alerts_router)
     app.include_router(health_router)

@@ -1,17 +1,18 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, status
 
 from app.models import DeviceCreate, DeviceResponse, DeviceSummary, StatusUpdate
+from app.repositories.dependencies import DeviceRepositoryDependency
 from app.services.probe import simulate_device_probe
 from app.services.device_service import DeviceService
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 
 
-def get_device_service(request: Request) -> DeviceService:
-    return request.app.state.device_service
+def get_device_service(repository: DeviceRepositoryDependency) -> DeviceService:
+    return DeviceService(repository)
 
 
 ServiceDependency = Annotated[DeviceService, Depends(get_device_service)]
