@@ -13,6 +13,8 @@ python -m uvicorn app.main:app --reload
 
 The API is available at `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000/docs` for the interactive API documentation.
 
+`GET /devices` returns a list sorted by device ID. Optional `status` and `device_type` parameters filter by their enum values; `search` matches names case-insensitively or IPv4 addresses by substring. `limit` must be between 1 and 100, and `offset` must be nonnegative. With neither pagination parameter, all matches are returned; with only `offset`, the default page size is 20 (`DEFAULT_PAGE_SIZE`).
+
 ## Structured Logging
 
 Application events are emitted as JSON, for example:

@@ -17,6 +17,7 @@ from app.db.models import AlertRow, DeviceRow
 from app.main import create_app
 from app.models import AlertResponse, DeviceResponse
 from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
+from app.services.device_service import DEFAULT_PAGE_SIZE
 
 
 @pytest.fixture
@@ -68,6 +69,69 @@ def capture_rendered_logs() -> Iterator[None]:
 
 def read_events(capfd: pytest.CaptureFixture[str]) -> list[dict]:
     return [json.loads(line) for line in capfd.readouterr().err.splitlines()]
+
+
+def test_device_list_filters_and_pagination(
+    client_and_sessions: tuple[TestClient, sessionmaker[Session]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    client, sessions = client_and_sessions
+    with sessions.begin() as session:
+        repository = SQLAlchemyDeviceRepository(session)
+        for number in reversed(range(1, DEFAULT_PAGE_SIZE + 6)):
+            repository.add_device(DeviceResponse(
+                device_id=UUID(int=number),
+                name=f"Device-{number}",
+                device_type="router" if number % 2 else "switch",
+                ip_address=f"192.0.2.{number}",
+                status="online" if number % 3 else "offline",
+            ))
+
+    response = client.get("/devices", headers={"X-Request-ID": "list-request"})
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"] == "list-request"
+    completed = [
+        json.loads(record.getMessage()) for record in caplog.records
+        if record.name == "app.main" and '"event": "request_completed"' in record.getMessage()
+    ]
+    assert any(event["request_id"] == "list-request" and event["path"] == "/devices"
+               for event in completed)
+    devices = response.json()
+    assert isinstance(devices, list)
+    assert [device["device_id"] for device in devices] == [
+        str(UUID(int=number)) for number in range(1, DEFAULT_PAGE_SIZE + 6)
+    ]
+    assert client.get("/devices", params={"offset": 2}).json() == devices[2:2 + DEFAULT_PAGE_SIZE]
+    assert client.get("/devices", params={"limit": 3, "offset": 2}).json() == devices[2:5]
+    assert client.get("/devices", params={"limit": 3}).json() == devices[:3]
+    filtered = client.get("/devices", params={
+        "status": "online", "device_type": "router", "search": "dEVice-1",
+    })
+    assert filtered.status_code == 200
+    assert filtered.json() == [
+        device for device in devices
+        if device["status"] == "online" and device["device_type"] == "router"
+        and "device-1" in device["name"].lower()
+    ]
+    assert client.get("/devices", params={
+        "status": "online", "device_type": "router", "search": "dEVice-1",
+        "limit": 1, "offset": 1,
+    }).json() == filtered.json()[1:2]
+    assert client.get("/devices", params={"search": "192.0.2.25"}).json() == devices[24:25]
+    assert client.get("/devices", params={"search": "not-found"}).json() == []
+
+
+@pytest.mark.parametrize("params", [
+    {"limit": 0}, {"limit": 101}, {"offset": -1},
+    {"status": "unknown"}, {"device_type": "unknown"},
+])
+def test_device_list_rejects_invalid_pagination(
+    client_and_sessions: tuple[TestClient, sessionmaker[Session]], params: dict[str, int | str]
+) -> None:
+    client, _ = client_and_sessions
+    response = client.get("/devices", params=params, headers={"X-Request-ID": "invalid-page"})
+    assert response.status_code == 422
+    assert response.headers["X-Request-ID"] == "invalid-page"
 
 
 @pytest.mark.parametrize("client_id", [None, "request-123", "bad request id"])

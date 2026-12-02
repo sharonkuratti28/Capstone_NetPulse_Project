@@ -1,10 +1,12 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 import structlog
 
-from app.models import DeviceCreate, DeviceResponse, DeviceSummary, StatusUpdate
+from app.models import (
+    DeviceCreate, DeviceResponse, DeviceStatus, DeviceSummary, DeviceType, StatusUpdate,
+)
 from app.repositories.dependencies import DeviceRepositoryDependency
 from app.services.probe import simulate_device_probe
 from app.services.device_service import DeviceService
@@ -21,8 +23,15 @@ ServiceDependency = Annotated[DeviceService, Depends(get_device_service)]
 
 
 @router.get("", response_model=list[DeviceResponse])
-def list_devices(service: ServiceDependency) -> list[DeviceResponse]:
-    return service.list()
+def list_devices(
+    service: ServiceDependency,
+    status: DeviceStatus | None = None,
+    device_type: DeviceType | None = None,
+    search: str | None = None,
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
+    offset: Annotated[int | None, Query(ge=0)] = None,
+) -> list[DeviceResponse]:
+    return service.list(status, device_type, search, limit, offset)
 
 
 @router.post(
