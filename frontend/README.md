@@ -8,4 +8,4 @@ npm install
 npm run dev
 ```
 
-Vite proxies `/api/devices` to the backend's `/devices` endpoint. Run `npm run build` to type-check and create a production build. The proxy is for the Vite development server; a production deployment must provide an equivalent `/api` proxy.
+Vite proxies `/api/devices` to the backend's `/devices` endpoint. Run `npm run build` to create a production build. The proxy is for the Vite development server; a production deployment must provide an equivalent `/api` proxy.

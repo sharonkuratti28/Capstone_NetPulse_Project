@@ -2,22 +2,9 @@ import { useEffect, useState } from 'react'
 import { Activity, CircleAlert, CircleCheck, Layers3, Network, RefreshCw, Server } from 'lucide-react'
 import './App.css'
 
-type Device = {
-  device_id: string
-  name: string
-  device_type: string
-  ip_address: string
-  status: 'online' | 'offline'
-}
-
-type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'success'; devices: Device[] }
-
-function isDevice(value: unknown): value is Device {
+function isDevice(value) {
   if (typeof value !== 'object' || value === null) return false
-  const device = value as Record<string, unknown>
+  const device = value
   return typeof device.device_id === 'string'
     && typeof device.name === 'string'
     && typeof device.device_type === 'string'
@@ -26,7 +13,7 @@ function isDevice(value: unknown): value is Device {
 }
 
 function App() {
-  const [state, setState] = useState<LoadState>({ kind: 'loading' })
+  const [state, setState] = useState({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -36,7 +23,7 @@ function App() {
       try {
         const response = await fetch('/api/devices', { signal: controller.signal })
         if (!response.ok) throw new Error('Device request failed')
-        const data: unknown = await response.json()
+        const data = await response.json()
         if (!Array.isArray(data) || !data.every(isDevice)) throw new Error('Invalid device response')
         setState({ kind: 'success', devices: data })
       } catch {
@@ -51,7 +38,7 @@ function App() {
   const devices = state.kind === 'success' ? state.devices : []
   const online = devices.filter((device) => device.status === 'online').length
   const offline = devices.filter((device) => device.status === 'offline').length
-  const count = (value: number) => state.kind === 'success' ? value : '--'
+  const count = (value) => state.kind === 'success' ? value : '--'
 
   function retry() {
     setState({ kind: 'loading' })
