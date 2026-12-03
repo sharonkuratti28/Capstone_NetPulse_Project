@@ -82,3 +82,34 @@ class AlertResponse(BaseModel):
     device_id: UUID
     message: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class AnalyticsGroupCount(BaseModel):
+    value: str
+    count: int
+
+
+class DeviceAlertCount(BaseModel):
+    device_id: UUID
+    device_name: str
+    alert_count: int
+
+
+class LatestDeviceAlert(BaseModel):
+    alert_id: int
+    device_id: UUID
+    device_name: str
+    message: str
+    timestamp: datetime
+
+
+class DeviceAnalytics(BaseModel):
+    total_devices: int
+    online_devices: int
+    offline_devices: int
+    counts_by_device_type: list[AnalyticsGroupCount]
+    counts_by_status: list[AnalyticsGroupCount]
+    total_alerts: int
+    alert_counts_per_device: list[DeviceAlertCount]
+    repeated_alert_devices: list[DeviceAlertCount]
+    latest_alerts: list[LatestDeviceAlert]
