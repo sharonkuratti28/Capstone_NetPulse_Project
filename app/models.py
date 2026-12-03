@@ -36,6 +36,11 @@ class DeviceCreate(BaseModel):
     ip_address: ipaddress.IPv4Address
     status: DeviceStatus = DeviceStatus.ONLINE
 
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip_name(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
     @field_validator("ip_address", mode="before")
     @classmethod
     def validate_ipv4(cls, value: object) -> ipaddress.IPv4Address:

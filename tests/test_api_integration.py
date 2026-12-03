@@ -82,9 +82,9 @@ def test_device_list_filters_and_pagination(
             repository.add_device(DeviceResponse(
                 device_id=UUID(int=number),
                 name=f"Device-{number}",
-                device_type="router" if number % 2 else "switch",
+                device_type=("router", "switch", "server")[number % 3],
                 ip_address=f"192.0.2.{number}",
-                status="online" if number % 3 else "offline",
+                status="online" if number % 2 else "offline",
             ))
 
     response = client.get("/devices", headers={"X-Request-ID": "list-request"})
@@ -101,6 +101,16 @@ def test_device_list_filters_and_pagination(
     assert [device["device_id"] for device in devices] == [
         str(UUID(int=number)) for number in range(1, DEFAULT_PAGE_SIZE + 6)
     ]
+    for expected_status in ("online", "offline"):
+        filtered_by_status = client.get("/devices", params={"status": expected_status})
+        assert filtered_by_status.json() == [
+            device for device in devices if device["status"] == expected_status
+        ]
+    for expected_type in ("router", "switch", "server"):
+        filtered_by_type = client.get("/devices", params={"device_type": expected_type})
+        assert filtered_by_type.json() == [
+            device for device in devices if device["device_type"] == expected_type
+        ]
     assert client.get("/devices", params={"offset": 2}).json() == devices[2:2 + DEFAULT_PAGE_SIZE]
     assert client.get("/devices", params={"limit": 3, "offset": 2}).json() == devices[2:5]
     assert client.get("/devices", params={"limit": 3}).json() == devices[:3]
@@ -132,6 +142,24 @@ def test_device_list_rejects_invalid_pagination(
     response = client.get("/devices", params=params, headers={"X-Request-ID": "invalid-page"})
     assert response.status_code == 422
     assert response.headers["X-Request-ID"] == "invalid-page"
+
+
+@pytest.mark.parametrize("body", [
+    {"name": "   ", "device_type": "router", "ip_address": "192.0.2.1"},
+    {"name": "router", "device_type": "gateway", "ip_address": "192.0.2.1"},
+    {"name": "router", "device_type": "router", "ip_address": "not-an-ip"},
+    {"name": "router", "device_type": "router", "ip_address": "2001:db8::1"},
+])
+def test_device_registration_rejects_invalid_fields(
+    client_and_sessions: tuple[TestClient, sessionmaker[Session]], body: dict[str, str]
+) -> None:
+    client, sessions = client_and_sessions
+
+    response = client.post("/devices", json=body)
+
+    assert response.status_code == 422
+    with sessions() as session:
+        assert session.scalars(select(DeviceRow)).all() == []
 
 
 @pytest.mark.parametrize("client_id", [None, "request-123", "bad request id"])
