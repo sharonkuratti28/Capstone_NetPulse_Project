@@ -1,0 +1,50 @@
+{% extends 'devices/base.html' %}
+
+{% block title %}Device inventory{% endblock %}
+{% block breadcrumb %}Devices{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> Network assets</p>
+        <h1>Device inventory</h1>
+        <p class="page-subtitle">Search, filter and review every registered network device.</p>
+    </div>
+    <a class="button button-primary" href="{% url 'admin:devices_device_add' %}"><span aria-hidden="true">＋</span> Add device</a>
+</section>
+
+<section class="inventory-panel inventory-full">
+    <div class="panel-heading">
+        <div><h2>All devices</h2><p>{{ result_count }} result{{ result_count|pluralize }} in this view</p></div>
+        <span class="total-chip">{{ result_count }} shown</span>
+    </div>
+    <form class="filter-bar" method="get" action="{% url 'devices:device_list' %}">
+        <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ search }}" placeholder="Search name, ID, IP or location" aria-label="Search devices"></label>
+        <label class="select-field"><span class="sr-only">Device type</span><select name="device_type"><option value="">All device types</option>{% for value, label in device_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="select-field"><span class="sr-only">Status</span><select name="status"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <button class="button button-filter" type="submit">Apply filters</button>
+        {% if search or selected_type or selected_status %}<a class="clear-link" href="{% url 'devices:device_list' %}">Clear</a>{% endif %}
+    </form>
+    {% if devices %}
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Device</th><th>Type</th><th>IP address</th><th>Status</th><th>Location</th><th>Added</th></tr></thead>
+            <tbody>
+                {% for device in devices %}
+                <tr>
+                    <td><div class="device-cell"><span class="device-glyph glyph-{{ device.device_type|lower }}" aria-hidden="true">{% if device.device_type == 'Router' %}⌁{% elif device.device_type == 'Switch' %}⇄{% else %}▣{% endif %}</span><span><strong>{{ device.device_name }}</strong><small>{{ device.device_id }}</small></span></div></td>
+                    <td>{{ device.device_type }}</td>
+                    <td class="mono">{{ device.ip_address }}</td>
+                    <td><span class="status-badge {% if device.status == 'Online' %}status-online{% else %}status-offline{% endif %}"><span></span>{{ device.status }}</span></td>
+                    <td>{{ device.location }}</td>
+                    <td>{{ device.created_at|date:'M j, Y' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-mark" aria-hidden="true">⌕</span><h3>No matching devices</h3><p>Try a different search or clear the selected filters.</p><a class="button button-secondary" href="{% url 'devices:device_list' %}">Clear filters</a></div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'devices/base.html' %}
+
+{% block title %}Device overview{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> Live network inventory</p>
+        <h1>Device overview</h1>
+        <p class="page-subtitle">A clear view of the hardware keeping your offices connected.</p>
+    </div>
+    <a class="button button-primary" href="{% url 'admin:devices_device_add' %}"><span aria-hidden="true">＋</span> Add device</a>
+</section>
+
+<section class="metrics" aria-label="Device totals">
+    <article class="metric-card metric-total">
+        <div class="metric-top"><span>Total devices</span><span class="metric-icon icon-blue" aria-hidden="true">▤</span></div>
+        <strong>{{ stats.total }}</strong>
+        <p>Across all office locations</p>
+    </article>
+    <article class="metric-card">
+        <div class="metric-top"><span>Online</span><span class="metric-icon icon-green" aria-hidden="true">✓</span></div>
+        <strong>{{ stats.online }}</strong>
+        <p><span class="inline-dot dot-green"></span> Operating normally</p>
+    </article>
+    <article class="metric-card">
+        <div class="metric-top"><span>Offline</span><span class="metric-icon icon-amber" aria-hidden="true">!</span></div>
+        <strong>{{ stats.offline }}</strong>
+        <p>Devices needing attention</p>
+    </article>
+    <article class="metric-card">
+        <div class="metric-top"><span>Locations</span><span class="metric-icon icon-coral" aria-hidden="true">⌖</span></div>
+        <strong>{{ location_count }}</strong>
+        <p>Office locations covered</p>
+    </article>
+</section>
+
+<section class="inventory-panel">
+    <div class="panel-heading">
+        <div><h2>Recent inventory</h2><p>Monitor the devices registered in your network.</p></div>
+        <a class="text-link" href="{% url 'devices:device_list' %}">View all devices <span aria-hidden="true">→</span></a>
+    </div>
+    {% if devices %}
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Device</th><th>Type</th><th>IP address</th><th>Status</th><th>Location</th><th>Added</th></tr></thead>
+            <tbody>
+                {% for device in devices %}
+                <tr>
+                    <td><div class="device-cell"><span class="device-glyph glyph-{{ device.device_type|lower }}" aria-hidden="true">{% if device.device_type == 'Router' %}⌁{% elif device.device_type == 'Switch' %}⇄{% else %}▣{% endif %}</span><span><strong>{{ device.device_name }}</strong><small>{{ device.device_id }}</small></span></div></td>
+                    <td>{{ device.device_type }}</td>
+                    <td class="mono">{{ device.ip_address }}</td>
+                    <td><span class="status-badge {% if device.status == 'Online' %}status-online{% else %}status-offline{% endif %}"><span></span>{{ device.status }}</span></td>
+                    <td>{{ device.location }}</td>
+                    <td>{{ device.created_at|date:'M j, Y' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-mark" aria-hidden="true">▤</span><h3>No devices yet</h3><p>Add your first network device to start monitoring your inventory.</p><a class="button button-secondary" href="{% url 'admin:devices_device_add' %}">Add a device</a></div>
+    {% endif %}
+</section>
+<p class="flow-note"><span>MTV</span> Browser <b>→</b> URL <b>→</b> view <b>→</b> ORM <b>→</b> SQLite <b>→</b> template</p>
+{% endblock %}
