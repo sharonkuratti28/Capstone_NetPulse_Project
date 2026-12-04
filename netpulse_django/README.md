@@ -61,4 +61,4 @@ Device.objects.filter(device_name__icontains="server")
 - Dashboard showing 15 / 11 / 4 / 5 on a fresh seeded database.
 - Inventory search and type/status filter results, plus the Admin Add device form.
 - First and second `seed_devices` outputs and passing `python manage.py test` results.
-- Screenshot saved at `../images/netpulse-django-submission.png`.
+- Screenshot saved at `../images/phase8/django-dashboard.png`.
