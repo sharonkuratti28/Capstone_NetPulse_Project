@@ -13,10 +13,11 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.database import Base, get_session
-from app.db.models import AlertRow, DeviceRow
+from app.db.models import AlertRow, DeviceRow, UserRow
 from app.main import create_app
 from app.models import AlertResponse, DeviceResponse
 from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
+from app.security import create_access_token
 from app.services.device_service import DEFAULT_PAGE_SIZE
 
 
@@ -48,6 +49,13 @@ def client_and_sessions(
     original_level = app_logger.level
     try:
         with TestClient(app, raise_server_exceptions=False) as client:
+            with sessions.begin() as session:
+                session.add(UserRow(
+                    username="test-admin",
+                    hashed_password="unused-by-auth-tests",
+                    role="admin",
+                ))
+            client.headers["Authorization"] = f"Bearer {create_access_token('test-admin')}"
             yield client, sessions
     finally:
         app.dependency_overrides.clear()

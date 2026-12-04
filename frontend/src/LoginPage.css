@@ -1,0 +1,36 @@
+.login-screen {
+  min-height: 100vh;
+  padding: 28px 34px;
+  color: #17243b;
+  background-color: #101b31;
+  background-image: linear-gradient(135deg, #101b31 0%, #122d47 55%, #0c5665 100%);
+}
+.login-frame { width: min(100%, 1100px); min-height: calc(100vh - 56px); margin: 0 auto; display: flex; flex-direction: column; }
+.login-brand-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: #fff; }
+.login-brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-size: 19px; font-weight: 700; text-decoration: none; }
+.login-brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #ffffff30; border-radius: 7px; color: #b6f2ec; background: #ffffff10; }
+.login-secure-label { display: inline-flex; align-items: center; gap: 7px; color: #b8cbd8; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .8px; }
+.login-card { width: min(100%, 420px); margin: auto; padding: 36px; border: 1px solid #dfe8ef; border-radius: 7px; background: #fff; box-shadow: 0 24px 70px #07132355; }
+.login-card-heading { margin-bottom: 27px; }
+.login-eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; color: #60778b; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .7px; }
+.login-eyebrow span { width: 15px; height: 2px; background: #22a8b4; }
+.login-card-heading h1 { margin: 0 0 8px; color: #17243b; font-size: 26px; letter-spacing: 0; }
+.login-card-heading > p:last-child { margin: 0; color: #76869a; font-size: 13px; }
+.login-form { display: grid; gap: 9px; }
+.login-form label { margin-top: 5px; color: #34475d; font-size: 12px; font-weight: 700; }
+.login-form input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #ccd7e2; border-radius: 4px; background: #fff; color: #1c3048; font: inherit; font-size: 14px; }
+.login-form input:focus { border-color: #278e9b; outline: 3px solid #278e9b25; }
+.login-password-wrap { position: relative; }
+.login-password-wrap input { padding-right: 45px; }
+.password-visibility { position: absolute; top: 5px; right: 5px; display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 4px; color: #64778b; background: transparent; cursor: pointer; }
+.password-visibility:hover { color: #1c6676; background: #eef5f7; }
+.password-visibility:focus-visible, .login-submit:focus-visible { outline: 3px solid #21a4b1; outline-offset: 3px; }
+.login-error { margin: 5px 0 0; color: #aa382f; font-size: 12px; line-height: 1.5; }
+.login-submit { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 9px; margin-top: 13px; border: 1px solid #1b7085; border-radius: 4px; color: #fff; background: #1b7085; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.login-submit:hover:not(:disabled) { background: #155d70; }
+.login-submit:disabled { opacity: .58; cursor: not-allowed; }
+.login-spinner { width: 15px; height: 15px; border: 2px solid #ffffff60; border-top-color: #fff; border-radius: 50%; animation: login-spin .8s linear infinite; }
+.login-footer { display: flex; justify-content: space-between; gap: 12px; padding-top: 18px; color: #b5c5d1; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .5px; }
+@keyframes login-spin { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .login-screen { padding: 18px; }.login-frame { min-height: calc(100vh - 36px); }.login-secure-label { font-size: 8px; }.login-card { padding: 27px 22px; }.login-card-heading h1 { font-size: 23px; }.login-footer { font-size: 8px; } }
+@media (prefers-reduced-motion: reduce) { .login-spinner { animation: none; } }

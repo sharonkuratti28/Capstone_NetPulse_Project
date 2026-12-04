@@ -7,3 +7,4 @@
 - `phase6/`: analytics dashboard.
 - `phase7/`: alerts dashboard.
 - `phase8/`: independent Django dashboard submission.
+- `phase9/`: password-free authentication login screen capture.

@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
@@ -14,9 +15,11 @@ from structlog.contextvars import bind_contextvars, clear_contextvars
 
 from app.db import models as _db_models
 from app.db.database import Base, engine
+from app.config import CORS_ORIGINS
 from app.logging_config import configure_logging
 from app.routes.analytics import router as analytics_router
 from app.routes.alerts import router as alerts_router
+from app.routes.auth import router as auth_router
 from app.routes.devices import router as devices_router
 from app.routes.health import router as health_router
 from app.services.device_service import (
@@ -106,6 +109,16 @@ def create_app() -> FastAPI:
     )
     app.middleware("http")(request_id_middleware)
 
+    @app.middleware("http")
+    async def security_headers_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return response
+
     @app.exception_handler(Exception)
     async def unexpected_error_handler(request: Request, error: Exception) -> Response:
         request_id = getattr(request.state, "request_id", None)
@@ -132,6 +145,15 @@ def create_app() -> FastAPI:
             content={"detail": "Device not found"},
         )
 
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(CORS_ORIGINS),
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        max_age=600,
+    )
+
+    app.include_router(auth_router)
     app.include_router(devices_router)
     app.include_router(alerts_router)
     app.include_router(analytics_router)

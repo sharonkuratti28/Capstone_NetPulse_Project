@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Activity, CircleAlert, CircleCheck, Layers3, Network, Plus, RefreshCw, Search, Server, X } from 'lucide-react'
-import { DeviceApiError, fetchDeviceAnalytics, fetchDevices, registerDevice } from './deviceApi'
+import { Activity, CircleAlert, CircleCheck, Layers3, LogOut, Network, Plus, RefreshCw, Search, Server, X } from 'lucide-react'
+import { useAuth } from './authContext'
+import LoginPage from './LoginPage'
+import { DeviceApiError, fetchDeviceAnalytics, fetchDevices, registerDevice, updateDeviceStatus } from './deviceApi'
 import './App.css'
 
 const emptyForm = { name: '', device_type: 'router', ip_address: '' }
@@ -18,7 +20,7 @@ function isDevice(value) {
     && (device.status === 'online' || device.status === 'offline')
 }
 
-function App() {
+function Dashboard({ user, onLogout }) {
   const [state, setState] = useState({ kind: 'loading' })
   const [summaryState, setSummaryState] = useState({ kind: 'loading' })
   const [analyticsState, setAnalyticsState] = useState({ kind: 'loading' })
@@ -30,6 +32,8 @@ function App() {
   const [submitError, setSubmitError] = useState('')
   const [invalidFields, setInvalidFields] = useState([])
   const [successMessage, setSuccessMessage] = useState('')
+  const [permissionError, setPermissionError] = useState('')
+  const [updatingDeviceId, setUpdatingDeviceId] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -172,6 +176,8 @@ function App() {
         setSubmitError('The server rejected these details. Check the name, device type, and IPv4 address.')
       } else if (error instanceof DeviceApiError && error.status === 409) {
         setSubmitError('The server reports that this device already exists.')
+      } else if (error instanceof DeviceApiError && error.status === 403) {
+        setSubmitError('Your account does not have permission to register devices.')
       } else if (error instanceof DeviceApiError) {
         setInvalidFields([])
         setSubmitError(error.message || 'Device registration failed. Try again.')
@@ -184,11 +190,33 @@ function App() {
     }
   }
 
+  async function changeDeviceStatus(device) {
+    setPermissionError('')
+    setUpdatingDeviceId(device.device_id)
+    const nextStatus = device.status === 'online' ? 'offline' : 'online'
+    try {
+      await updateDeviceStatus(device.device_id, nextStatus)
+      setSuccessMessage(`${device.name} marked ${nextStatus}.`)
+      retry()
+    } catch (error) {
+      if (error instanceof DeviceApiError && error.status === 403) {
+        setPermissionError('Your account does not have permission to change device status.')
+      } else if (!(error instanceof DeviceApiError && error.status === 401)) {
+        setPermissionError('Unable to update device status. Try again.')
+      }
+    } finally {
+      setUpdatingDeviceId('')
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand"><span className="brand-icon"><Activity size={20} aria-hidden="true" /></span><span>NetPulse</span></div>
-        <div className="topbar-label">DEVICE OPERATIONS</div>
+        <div className="topbar-session">
+          <div className="session-identity"><span>{user.username}</span><span className={`role-badge role-${user.role}`}>{user.role}</span></div>
+          <button type="button" className="logout-button" onClick={onLogout}><LogOut size={15} aria-hidden="true" /> Sign out</button>
+        </div>
       </header>
 
       <main className="workspace">
@@ -199,9 +227,11 @@ function App() {
           </div>
           <div className="heading-actions">
             <div className="heading-mark" aria-hidden="true"><Network size={20} /> <span>INVENTORY</span></div>
-            <button type="button" className="add-device-button" onClick={openForm}>
-              <Plus size={17} aria-hidden="true" /> Add Device
-            </button>
+            {user.role === 'admin' && (
+              <button type="button" className="add-device-button" onClick={openForm}>
+                <Plus size={17} aria-hidden="true" /> Add Device
+              </button>
+            )}
           </div>
         </div>
 
@@ -214,6 +244,7 @@ function App() {
             </button>
           </div>
         )}
+        {permissionError && <div className="permission-notice" role="alert">{permissionError}</div>}
 
         <section className="overview" aria-label="Device overview">
           <article className="metric">
@@ -399,7 +430,22 @@ function App() {
                     <td className="device-name">{device.name}</td>
                     <td className="device-type">{device.device_type}</td>
                     <td className="ip-address">{device.ip_address}</td>
-                    <td><span className={`status ${device.status}`}><span aria-hidden="true" />{device.status}</span></td>
+                    <td>
+                      <div className="status-cell">
+                        <span className={`status ${device.status}`}><span aria-hidden="true" />{device.status}</span>
+                        {user.role === 'admin' && (
+                          <button
+                            type="button"
+                            className="status-action"
+                            onClick={() => changeDeviceStatus(device)}
+                            disabled={updatingDeviceId === device.device_id}
+                            aria-label={`Set ${device.name} ${device.status === 'online' ? 'offline' : 'online'}`}
+                          >
+                            {updatingDeviceId === device.device_id ? 'Updating…' : `Set ${device.status === 'online' ? 'offline' : 'online'}`}
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -489,6 +535,13 @@ function App() {
       )}
     </div>
   )
+}
+
+function App() {
+  const { user, signIn, signOut } = useAuth()
+  return user
+    ? <Dashboard user={user} onLogout={signOut} />
+    : <LoginPage onLogin={signIn} />
 }
 
 export default App

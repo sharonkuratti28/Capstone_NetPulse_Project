@@ -17,6 +17,11 @@ class DeviceStatus(StrEnum):
     OFFLINE = "offline"
 
 
+class UserRole(StrEnum):
+    ADMIN = "admin"
+    VIEWER = "viewer"
+
+
 class DeviceCreate(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={

@@ -10,6 +10,8 @@ from fastapi.responses import Response
 import pytest
 import structlog
 
+from app.auth import get_current_user
+from app.db.models import UserRow
 from app.main import create_app, lifespan, request_id_middleware
 from app.logging_config import configure_logging
 from app.models import DeviceCreate, DeviceResponse, DeviceStatus, DeviceType
@@ -61,6 +63,12 @@ def test_workflow_events_inherit_middleware_request_id(
         app = create_app()
         repository = InMemoryDeviceRepository()
         app.dependency_overrides[get_device_repository] = lambda: repository
+        app.dependency_overrides[get_current_user] = lambda: UserRow(
+            user_id=1,
+            username="test-admin",
+            hashed_password="unused-by-auth-tests",
+            role="admin",
+        )
 
         async def send_request(method: str, path: str, body: dict, request_id: str) -> dict:
             messages: list[dict] = []
@@ -395,6 +403,12 @@ def test_request_id_reaches_device_logs_and_error_response(
         app = create_app()
         repository = InMemoryDeviceRepository()
         app.dependency_overrides[get_device_repository] = lambda: repository
+        app.dependency_overrides[get_current_user] = lambda: UserRow(
+            user_id=1,
+            username="test-admin",
+            hashed_password="unused-by-auth-tests",
+            role="admin",
+        )
         device_id = "00000000-0000-0000-0000-000000000001"
         messages: list[dict] = []
         received = False

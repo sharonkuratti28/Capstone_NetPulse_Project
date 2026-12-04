@@ -9,10 +9,11 @@ from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.database import Base, get_session
-from app.db.models import AlertRow, DeviceRow
+from app.db.models import AlertRow, DeviceRow, UserRow
 from app.main import create_app, initialize_database
 from app.models import AlertResponse, DeviceResponse
 from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
+from app.security import create_access_token
 
 
 @pytest.fixture
@@ -41,6 +42,13 @@ def analytics_context(
     app.dependency_overrides[get_session] = override_get_session
     try:
         with TestClient(app) as client:
+            with sessions.begin() as session:
+                session.add(UserRow(
+                    username="analytics-viewer",
+                    hashed_password="unused-by-auth-tests",
+                    role="viewer",
+                ))
+            client.headers["Authorization"] = f"Bearer {create_access_token('analytics-viewer')}"
             yield client, sessions, engine
     finally:
         app.dependency_overrides.clear()
